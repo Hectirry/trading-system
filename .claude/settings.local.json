@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(unset ANTHROPIC_API_KEY)",
+      "Bash(pkill -f agent1_ingestion)",
+      "Bash(fuser -k 8001/tcp)"
+    ]
+  }
+}

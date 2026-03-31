@@ -1,0 +1,26 @@
+# Core
+pydantic>=2.0,<3.0
+pydantic-settings>=2.0,<3.0
+
+# Async Redis
+redis[asyncio]>=5.0,<6.0
+
+# HTTP client (async)
+httpx>=0.27,<1.0
+
+# WebSocket client
+websockets>=12.0,<14.0
+
+# Anthropic SDK (Haiku anomaly detector)
+anthropic>=0.40,<1.0
+
+# Structured logging
+structlog>=24.0,<26.0
+
+# Lightweight async HTTP server (health check)
+aiohttp>=3.9,<4.0
+
+# Testing
+pytest>=8.0,<9.0
+pytest-asyncio>=0.23,<1.0
+pytest-mock>=3.14,<4.0
