@@ -22,6 +22,9 @@ env/
 logs/
 *.jsonl
 
+# Runtime data
+data/
+
 # Test / coverage
 .pytest_cache/
 .coverage
