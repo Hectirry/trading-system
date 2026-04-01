@@ -335,6 +335,61 @@ Payload price_tick gold: xauusd, change_pct_24h, source_api
 - Eliminado definitivamente el arranque del Agent 2 monolítico (`agents.agent2_signals.main`).
 - Stack operativo estándar ahora es: A1, A2A, A2B, A3, A4, A5, A6.
 
+## Integración completa del oro XAU/USD (2026-03-31, sesión 4)
+
+### Diagnóstico previo
+El canal `gold_prices` se publicaba por Agent 1 pero nadie lo consumía.
+No había mercados de oro/Fed en `POLYMARKET_MARKET_IDS`. Pipeline 0% operacional.
+
+### Solución implementada (end-to-end)
+
+**Nuevo módulo**: `agents/agent2b_confirmations/gold_signal_gen.py`
+- `GoldPriceSignalGen` suscribe al canal Redis `gold_prices` y emite `gold_flow` signals.
+- Umbral configurable: `GOLD_MOVE_THRESHOLD_PCT=0.30` (0.30% cambio 24h mínimo).
+- Score base: 0.72 + bonus por magnitud (+0.03 si ≥0.6%, +0.06 si ≥1.0%) + momentum (+0.04).
+- Cooldown por mercado: `GOLD_SIGNAL_COOLDOWN_S=900` (15 min).
+- Clasificación de mercados: `rate_cut` | `rate_hike` | `no_change` | `gold_price`.
+- Lógica de señal:
+  - Oro SUBE → YES en rate_cut, NO en rate_hike/no_change, YES en gold_price_target.
+  - Oro BAJA → NO en rate_cut, YES en rate_hike/no_change, NO en gold_price_target.
+
+**Agent 2B main.py**: nueva corutina `run_gold_signals()` integrada en `asyncio.gather()`.
+- Health endpoint expone: `gold_ticks`, `gold_signals`, `gold_stale_seconds`.
+
+**SignalIn schema** (`agents/agent3_risk/schemas/signals.py`):
+- `tipo` ahora incluye `"gold_flow"` además de `arbitrage/copy_trading/cvd_flow`.
+
+**Mercados añadidos a `.env` POLYMARKET_MARKET_IDS** (via Gamma API, 2026-03-31):
+| Mercado | Token YES | Vol1w | Spread |
+|---------|-----------|-------|--------|
+| Fed -50+ bps abril | 18690049… | $7.3M | 0.001 |
+| Fed sin cambio abril | 63586620… | $3.4M | 0.001 |
+| Fed -25 bps abril | 83479140… | $2.4M | 0.001 |
+| Fed +25 bps abril | 95561221… | $2.8M | 0.001 |
+| Gold GC hit $3,400 jun | 58266199… | $298k | 0.004 |
+
+**Parámetros nuevos en `.env`**:
+- `GOLD_MOVE_THRESHOLD_PCT=0.30`
+- `GOLD_SIGNAL_COOLDOWN_S=900`
+
+**Nuevo parámetro en `config/settings.py`**:
+- `risk_max_spread_pct = 0.10` (filtro de spread para Agent 3, distinto del 2% de ejecución).
+
+### Tests
+- `tests/agent2/test_gold_signal_gen.py`: 24 tests nuevos, todos passing.
+- Suite completa: **280 tests passing**.
+
+### Para reiniciar el stack
+```
+scripts/stop_stack.sh && scripts/start_stack.sh
+```
+Luego verificar:
+```
+curl http://localhost:8007/health | jq '.gold_ticks, .gold_signals'
+redis-cli subscribe gold_prices  # debe ver ticks cada 60s
+redis-cli subscribe enriched_signals  # señales gold_flow cuando oro mueve ≥0.3%
+```
+
 ## Diagnóstico y fix crítico — 0 señales aprobadas (2026-03-31, sesión 3)
 
 ### Causa raíz confirmada

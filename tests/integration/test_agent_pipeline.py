@@ -39,6 +39,7 @@ def _risk_settings() -> SimpleNamespace:
         risk_min_score=0.70,
         risk_min_liquidity_usd=5_000.0,
         risk_max_slippage_pct=0.02,
+        risk_max_spread_pct=0.10,
         risk_max_position_pct=0.10,
         risk_max_strategy_pct=0.20,
         risk_max_gas_pct=0.005,
